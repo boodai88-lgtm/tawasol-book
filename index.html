@@ -1,78 +1,20 @@
-<!-- @dsCard group="Tawasol Hub" viewport="390x844" name="Hub — Tawasol space (clinic home)" subtitle="Clinic-first home · assistant · the book referred to Amazon · EN/AR" -->
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tawasol — wellbeing clinic · Dr. Bibi Alamiri</title>
-<meta name="description" content="Tawasol wellbeing clinic, Kuwait. Dr. Bibi Alamiri. Book a session or ask Tawasol, the clinic’s virtual receptionist, in Arabic or English.">
-<link rel="canonical" href="https://tawasol.me/">
-<!-- Meta (Facebook) domain verification: paste the code Meta gives you between the quotes of content="" -->
-<meta name="facebook-domain-verification" content="cavskj7hv002nl2cvd2zl9eistx2rh">
-<meta name="author" content="بيبي حمد أحمد العميري">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"MedicalClinic","name":"Tawasol wellbeing clinic","alternateName":"عيادة تواصل للصحة النفسية","legalName":"بيبي حمد أحمد العميري","url":"https://tawasol.me/","telephone":"+96566689362","address":{"@type":"PostalAddress","streetAddress":"قطعة 1، قسيمة 286، شارع 218، الدور 7","addressLocality":"صباح السالم","addressCountry":"KW"}}</script>
-<meta name="theme-color" content="#f3eddf"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="site.css?v=20261201a"><link rel="stylesheet" href="hub.css?v=20261201a">
-<script src="config.js?v=20261201a"></script><script src="i18n.js?v=20261201a"></script><script src="hub.js?v=20261201a"></script><script src="assistant/clinic-config.js?v=20261201a"></script><script src="assistant/remote-config.js?v=20261201a"></script>
-<style>
-.space-hero{padding-block:34px 10px}.space-hero h1{font-size:clamp(34px,9vw,52px);line-height:1.1;margin:8px 0 14px;text-wrap:balance;max-width:18ch}html[lang="ar"] .space-hero h1{line-height:1.3}.space-hero .lead{max-width:58ch}
-.svc{display:grid;gap:12px;grid-template-columns:1fr}.svc .card{display:flex;align-items:center;gap:14px;padding:16px 18px}.svc .card .ico{width:26px;height:26px;color:#726e3d;flex:none}.svc .card b{font-size:16px;font-weight:600}
-.book-row{display:grid;gap:22px;grid-template-columns:1fr;align-items:center;justify-items:center}.book-row .shelf{position:relative;width:100%;max-width:300px;aspect-ratio:.88/1;perspective:1400px}.book-row p{color:#6b665c;max-width:52ch;text-wrap:pretty}.book-row .amz{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.book-row .fine{font-size:13px;color:#8b857a;margin-top:10px}
-.quiet{background:#edecd9;border-radius:18px;padding:22px 20px;display:grid;gap:8px}.quiet h3{margin:0;font-size:20px}.quiet p{margin:0;color:#4a463f}
-@media (min-width:760px){.svc{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.svc .card{display:grid;gap:10px}.book-row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);justify-items:stretch}.book-row .shelf{max-width:340px}}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tawasol · Manage</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f3eddf">
+<link rel="icon" href="../img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="manage.css?v=20261202a">
+<script src="../config.js?v=20261202a"></script>
 </head>
-<body data-page="index">
-<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
-<header class="nav" id="nav"></header>
-<main id="main">
-<section class="wrap space-hero" data-screen-label="Tawasol space hero">
-  <span class="eyebrow" data-i18n="sp_eyebrow">Kuwait</span>
-  <h1 data-i18n="sp_h1">Tawasol wellbeing clinic</h1>
-  <p class="lead" data-i18n="sp_lead">Tawasol is Dr. Bibi Alamiri’s wellbeing clinic. Whether you are coming for yourself, your child, or your family, you can book a session or ask a question here, in Arabic or English.</p>
-  <div class="actions"><a class="btn btn-primary btn-lg" href="clinic.html" data-i18n="sp_talk">Talk to Tawasol</a><a class="btn btn-outline btn-lg" href="clinic.html#slots-card" data-i18n="sp_book">Book a session</a></div>
-  <p class="credits" data-i18n="sp_assist">Tawasol, the clinic’s virtual receptionist, answers right away. The team confirms times and payment within 24 hours on business days.</p>
-</section>
-
-<section class="section" style="padding-top:18px" data-screen-label="How we can help">
-  <div class="wrap">
-    <div class="section-head"><h2 data-i18n="sp_svc_eyebrow" style="margin:0">How we can help</h2></div>
-    <div class="svc" id="services"></div>
-  </div>
-</section>
-
-<section class="section" id="book" style="padding-top:8px" data-screen-label="The book">
-  <div class="wrap">
-    <div class="section-head"><div><span class="eyebrow" data-i18n="sp_book_eyebrow">From Dr. Bibi</span><h2 data-i18n="sp_book_h2">Tawasol, The Guidebook</h2></div></div>
-    <div class="book-row">
-      <div class="shelf" aria-label="Book covers"><div class="book" id="coverEn"><div class="shadow"></div><div class="back"></div><div class="pages"></div><div class="bottom"></div><div class="spine"></div><div class="face"><img src="img/cover-en.png" alt="Tawasol, The Guidebook — English cover"></div></div><div class="book book-ar" id="coverAr"><div class="shadow"></div><div class="back"></div><div class="pages"></div><div class="bottom"></div><div class="spine"></div><div class="face"><img src="img/cover-ar.png" alt="تواصل — الدليل — الغلاف العربي"></div></div></div>
-      <div>
-        <p data-i18n="sp_book_p">“Tawasol” is the Arabic word for connectedness. The guidebook brings together three methods of personal and interpersonal connectedness — the Tawasol Model, the Self-value Tree and the Boundaries Castle — for parents, adolescents and adults. Written by Dr. Bibi Alamiri with Sulaiman Boodai; illustrations by Marah Alkazak.</p>
-        <div class="amz" id="amazon"></div>
-        <p class="fine" data-i18n="sp_book_fine">The book is sold on Amazon, not here. Nothing on this site asks you to buy it.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="band" data-screen-label="Author band">
-  <div class="wrap"><img class="arches" src="img/arches.png" alt=""><div class="script" data-i18n="sp_band">Dr. Bibi Alamiri</div></div>
-</section>
-
-<section class="section" data-screen-label="Confidential & urgent">
-  <div class="wrap">
-    <div class="quiet"><h3 data-i18n="sp_conf_h">Confidential, like a call to reception</h3><p data-i18n="sp_conf_p">Everything you share through this site goes only to the clinic team. We ask only for a name and a WhatsApp number.</p><p data-i18n="sp_urgent">Tawasol is not for emergencies. If you or someone else is in danger, call 112 now; for urgent concerns, visit the nearest polyclinic.</p></div>
-  </div>
-</section>
-</main>
-<footer id="footer"><div class="wrap"><div><img src="img/logo.png" alt="Tawasol"><p>Tawasol wellbeing clinic, Kuwait — Dr. Bibi Alamiri. Book a session or ask Tawasol, in Arabic or English.</p></div><div class="cols"><div><b>Wellbeing clinic</b><a href="clinic.html">Clinic</a><a href="clinic.html#forms-card">Forms</a><a href="index.html#book">The book</a></div><div><b>Tawasol</b><a href="mailto:hello@tawasol.clinic">Support</a><a href="legal.html#terms">Purchase terms &amp; licence</a><a href="legal.html#privacy">Privacy</a></div><div class="org"><b>Clinic details</b><address><span>Legal name: <bdi lang="ar">بيبي حمد أحمد العميري</bdi> (Bibi Hamad Ahmad Alamiri)</span><span>Tawasol wellbeing clinic — private clinic of Dr. Bibi Hamad Ahmad Alamiri, consultant psychiatrist.</span><span>Ministry of Health licence no. 263/أ, State of Kuwait.</span><span>MEDC2 Complex, Floor 7, Street 218, Plot 286, Block 1, Sabah Al-Salem, Kuwait</span><span><bdi lang="ar">صباح السالم، قطعة 1، قسيمة 286، شارع 218، الدور 7، الكويت</bdi></span></address><a href="tel:+96566689362"><span dir="ltr">+965 6668 9362</span></a></div></div><div class="fine"><span>© 2026 <bdi lang="ar">بيبي حمد أحمد العميري</bdi> · Tawasol wellbeing clinic</span><span>Not for emergencies — call 112. Everything you share stays with the clinic team.</span></div></div></footer>
-<script>
-(() => {
-  const { t, ICON, esc, lang } = TW, cfg = window.TAWASOL_CLINIC || {}, C = window.TAWASOL_CONFIG || {}, ar = lang === 'ar';
-  const renderSvc = () => { document.getElementById('services').innerHTML = (cfg.services || []).map((s) => `<a class="card" href="clinic.html?service=${encodeURIComponent(s.id)}"><span class="ico" style="--i:url(${ICON('leaf')})"></span><b>${esc(ar ? s.ar : s.en)}</b></a>`).join(''); }; renderSvc(); window.addEventListener('tawasol:config', renderSvc);   // re-drawn when the clinic's live settings arrive
-  const a = C.amazon || {}, links = [['print', a.print, ar ? 'الكتاب المطبوع على أمازون' : 'Printed book on Amazon'], ['kindle', a.kindle, ar ? 'نسخة كيندل' : 'Kindle edition'], ['audible', a.audible, ar ? 'الكتاب الصوتي (أوديبل)' : 'Audiobook on Audible']].filter(([, u]) => u), arBook = a.arabic || 'https://www.amazon.com/dp/B0HRCHFCZG';   // Arabic page → the Arabic edition (Dr. Bibi, 18 Nov 2026)
-  document.getElementById('amazon').innerHTML = (ar ? [['arabic', arBook, 'النسخة العربية على أمازون']] : links.length ? links : [['search', 'https://www.amazon.com/s?k=Tawasol+Bibi+Alamiri', ar ? 'ابحث عنه على أمازون' : 'Find it on Amazon']]).map(([k, u, l]) => `<a class="btn btn-outline" href="${esc(u)}" target="_blank" rel="noopener">${l} ↗</a>`).join('');
-})();
-</script>
-<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#c2bd83"/><text x="50" y="62" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="34" fill="#2b2926">T</text></svg></template>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="manage.js?v=20261202a"></script>
 </body>
 </html>
