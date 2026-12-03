@@ -18,13 +18,13 @@
   const addMonth = (m, n) => { const [y, mo] = m.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 + n, 15)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); };
   const kwTime = (l) => String(l).replace(/^(\d{2}):(\d{2}):\d{2}/, (m, h, mi) => pad((+h + 3) % 24) + ':' + mi);
   const STATE = { open: 'Open for appointments', extra: 'Extra open day', closed: 'Closed', off: 'Not a clinic day', past: 'Past' };
-  const st = { me: null, settings: null, history: [], status: null, statusBusy: false, chat: [], tab: 'ask', sel: null, month: kwToday().slice(0, 7), draft: '', busy: false, daysDraft: null, callDraft: null, err: '' };
+  const st = { me: null, settings: null, history: [], status: null, statusBusy: false, chat: [], chats: null, chatsSig: '', chatsBusy: false, thread: null, threadSig: '', reply: '', replyBusy: false, tab: 'ask', sel: null, month: kwToday().slice(0, 7), draft: '', busy: false, daysDraft: null, callDraft: null, err: '' };
   const dayState = (S, d) => { if (d < S.today) return 'past'; if (S.schedule.closed.some((c) => d >= c.from && d <= c.to)) return 'closed'; if (S.schedule.days.includes(dOf(d).getUTCDay())) return 'open'; return S.schedule.extraOpen.includes(d) ? 'extra' : 'off'; };
 
   /* ---------- backend ---------- */
   const tok = () => sessionStorage.getItem('tw_manage') || '';
   async function call(act, body) {
-    if (!LIVE) return mock(act, body);
+    if (!LIVE) return /^(chats|thread)/.test(act) ? mockChats(act, body) : mock(act, body);
     const r = await fetch(API + '/api/assistant/admin/' + act, { method: body === undefined ? 'GET' : 'POST', headers: Object.assign({ accept: 'application/json' }, tok() ? { authorization: 'Bearer ' + tok() } : {}, body === undefined ? {} : { 'content-type': 'application/json' }), body: body === undefined ? undefined : JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && act !== 'login') { sessionStorage.removeItem('tw_manage'); st.me = null; st.err = 'Please sign in again.'; render(); throw new Error('Please sign in again.'); }
@@ -103,12 +103,12 @@
       : `<p class="note">Preview with sample data. Nothing here changes the real assistant.</p><button class="btn" type="submit">Open the preview</button>`}
       <p class="err" role="alert">${esc(st.err)}</p></form></div>`;
   }
-  const TABS = [['ask', 'Ask', 'message-circle'], ['schedule', 'Schedule', 'calendar-days'], ['setup', 'Setup', 'sliders-horizontal'], ['health', 'Health', 'activity']];
+  const TABS = [['ask', 'Ask', 'message-circle'], ['chats', 'Chats', 'messages-square'], ['schedule', 'Schedule', 'calendar-days'], ['setup', 'Setup', 'sliders-horizontal'], ['health', 'Health', 'activity']];
   function viewShell() {
-    const body = ({ ask: viewAsk, schedule: viewSchedule, setup: viewSetup, health: viewHealth }[st.tab] || viewAsk)();
+    const body = ({ ask: viewAsk, chats: viewChats, schedule: viewSchedule, setup: viewSetup, health: viewHealth }[st.tab] || viewAsk)();
     return `<div class="shell"><header class="top"><img src="../img/logo.png" alt="Tawasol"><b>Manage</b><span class="grow"></span><span class="who">${esc(st.me.name)}</span><button class="iconbtn" data-act="signout" aria-label="Sign out" title="Sign out">${ico('log-out')}</button></header>
       <nav class="tabs" aria-label="Sections">${TABS.map(([id, l, i]) => `<button data-act="tab" data-tab="${id}" ${st.tab === id ? 'aria-current="page"' : ''}>${ico(i)}<span>${l}</span></button>`).join('')}</nav>
-      <main id="main" class="tab-${st.tab}">${LIVE ? '' : '<p class="note preview">Preview with sample data — nothing here changes the real assistant.</p>'}${body}</main></div>`;
+      <main id="main" class="tab-${st.tab}${st.tab === 'chats' && st.thread ? ' tab-ask' : ''}">${LIVE ? '' : '<p class="note preview">Preview with sample data — nothing here changes the real assistant.</p>'}${body}</main></div>`;
   }
   const SUGGEST = ['What will clients be offered this week?', 'Close the clinic from … to …', 'The intake form for next month is …', 'Teach the assistant: …', 'Why did a message not arrive?'];
   function viewAsk() {
@@ -165,12 +165,50 @@
     <div class="card"><h2>Recent events</h2><p class="hint">Newest first, Kuwait time. Client words and numbers are hidden.</p>${(s.events || []).length ? `<ol class="events">${s.events.map((e) => `<li>${esc(kwTime(e))}</li>`).join('')}</ol>` : '<p class="hint" style="margin-top:8px">Nothing recorded yet.</p>'}</div>`;
   }
 
+  /* ---------- conversations: every client chat on WhatsApp — read, reply, hand back ---------- */
+  const whenOf = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kuwait' });
+  const FLAGS = { urgent: 'Urgent', person: 'Asked for a person', unclear: 'Not understood' }, LOCKED = 'For Dr. Bibi — only she can read this';
+  function loadChats() { if (st.chatsBusy) return; st.chatsBusy = true; call('chats').then((r) => { const sig = JSON.stringify(r.chats || []); if (sig !== st.chatsSig || st.chats === null) { st.chatsSig = sig; st.chats = r.chats || []; if (st.tab === 'chats' && !st.thread) render(); } }).catch((e) => { if (st.chats === null) { st.chats = []; toast(e.message, { bad: true }); render(); } }).finally(() => { st.chatsBusy = false; }); }
+  function setThread(r) { const sig = JSON.stringify(r); if (sig === st.threadSig && st.thread && !st.thread.loading) return; st.threadSig = sig; st.thread = r; render(); }
+  function openThread(n, all) { if (!st.thread || st.thread.n !== n) { st.thread = { n, loading: true }; st.threadSig = ''; st.reply = ''; render(); } call('thread', { n, all: !!all }).then(setThread).catch((e) => { toast(e.message, { bad: true }); st.thread = null; render(); }); }
+  function pollChats() { if (!st.me || st.tab !== 'chats' || document.hidden || st.replyBusy) return; if (st.thread) { if (!st.thread.loading) openThread(st.thread.n, st.thread.all); } else loadChats(); }
+  function viewChats() {
+    const T = st.thread;
+    if (!T) {
+      if (st.chats === null) { loadChats(); return '<div class="head"><h1>Conversations</h1></div><p class="hint">Loading…</p>'; }
+      return `<div class="head"><h1>Conversations</h1><button class="btn o sm" data-act="refreshchats">${ico('refresh-cw')}Refresh</button></div>
+      <div class="card">${st.chats.length ? `<ul class="convs">${st.chats.map((c) => `<li><button class="conv" data-act="openchat" data-n="${esc(c.n)}"><b dir="auto">${esc(c.name || '+' + c.n)}</b><time>${esc(whenOf(c.at))}</time><span class="prev" dir="auto">${c.p ? esc(LOCKED) : esc((c.r === 'h' ? 'Clinic: ' : c.r === 'a' ? 'Assistant: ' : '') + c.last)}</span>${c.flag || c.taken ? `<span class="tags">${c.flag ? `<span class="tag ${esc(c.flag)}">${esc(FLAGS[c.flag] || c.flag)}</span>` : ''}${c.taken ? `<span class="tag taken">With ${esc(c.taken)}</span>` : ''}</span>` : ''}</button></li>`).join('')}</ul>` : '<p class="hint">No conversations yet. A chat appears here the first time that client writes to the assistant on WhatsApp.</p>'}</div>`;
+    }
+    const back = `<button class="btn o sm" data-act="backchats">${ico('arrow-left')}All chats</button>`;
+    if (T.loading) return `<section class="chat"><div class="thead">${back}</div><p class="hint">Loading…</p></section>`;
+    const lines = T.lines.map((l) => (l.r === 's' ? `<div class="sysline">${esc(l.t)} · ${esc(whenOf(l.at))}</div>` : `<div class="bubble ${l.r === 'u' ? 'bot' : l.r === 'h' ? 'me' : 'asst'}${l.p && !l.t ? ' lock' : ''}" dir="auto">${l.p && !l.t ? esc(LOCKED) : esc(l.t)}<small class="when" dir="ltr">${esc((l.r === 'u' ? T.name || 'Client' : l.r === 'h' ? l.by || 'Clinic' : 'Assistant') + ' · ' + whenOf(l.at))}</small></div>`)).join('');
+    return `<section class="chat"><div class="thead">${back}<div class="grow"><h1 dir="auto">${esc(T.name || 'Client')}</h1><span class="num" dir="ltr">+${esc(T.n)}</span></div>${T.flag ? `<span class="tag ${esc(T.flag)}">${esc(FLAGS[T.flag] || T.flag)}</span>` : ''}${T.taken || T.flag ? `<button class="btn o sm" data-act="release">${T.taken ? 'Hand back to the assistant' : 'Mark as handled'}</button>` : ''}</div>
+      ${T.taken ? `<p class="note">${T.taken.mine ? 'You are' : esc(T.taken.name || 'Someone') + ' is'} handling this chat. The assistant stays quiet here until it is handed back, or for ${T.taken.hours || 24} hours after the last reply.</p>` : ''}
+      <div class="thread" id="thread" role="log">${T.older ? '<button class="btn o sm" data-act="older" style="align-self:center">Show earlier messages</button>' : ''}${lines}</div>
+      ${T.open ? `<form class="composer" data-form="reply"><textarea name="reply" rows="1" placeholder="Reply from the clinic number…" aria-label="Reply to the client" dir="auto">${esc(st.reply)}</textarea><button class="btn icon" type="submit" aria-label="Send to the client" ${st.replyBusy ? 'disabled' : ''}>${ico('send')}</button></form>` : '<p class="hint">This client last wrote more than 24 hours ago. WhatsApp only delivers a reply within 24 hours of their last message.</p>'}</section>`;
+  }
+  /* preview only: sample conversations, in memory */
+  const mdb = { chats: null };
+  function mockChats(act, body) {
+    const now = Date.now(), L = (r, t, m, x) => Object.assign({ r, t, at: now - m * 60000 }, x || {});
+    if (!mdb.chats) mdb.chats = {
+      '96550001111': { name: 'Sample client A', flag: 'person', taken: null, lines: [L('u', 'Hello, I would like to speak to someone please', 42), L('a', 'Of course. I’ve passed your request to our clinic team, and someone will contact you on this number.', 42)] },
+      '96550002222': { name: 'Sample client B', flag: '', taken: null, lines: [L('u', '[tapped “Book an appointment”]', 190), L('a', 'Is this your first visit, or have you visited before?\n[options: First visit / Visited before]', 190), L('u', '', 120, { p: 1 }), L('a', 'Passed on to Dr. Bibi (ref TW-SAMPLE). Her reply will arrive here, usually within 24 hours on business days.', 120)] },
+      '96550003333': { name: 'Sample client C', flag: '', taken: null, lines: [L('u', 'What are your opening hours?', 1700), L('a', 'The clinic is open Sunday and Wednesday, 3:00 pm to 8:00 pm.', 1700)] } };
+    const view = (n) => { const c = mdb.chats[n], lu = [...c.lines].reverse().find((l) => l.r === 'u'); return { n, name: c.name, flag: c.flag, older: false, all: false, open: !!lu && Date.now() - lu.at < 23.8 * 3600e3, taken: c.taken ? { name: c.taken, mine: true } : null, lines: c.lines.slice() }; };
+    if (act === 'chats') return Promise.resolve({ chats: Object.keys(mdb.chats).map((n) => { const c = mdb.chats[n], l = c.lines[c.lines.length - 1]; return { n, name: c.name, at: l.at, r: l.r, p: l.p ? 1 : 0, last: l.p ? '' : l.t.replace(/\s+/g, ' ').slice(0, 80), flag: c.flag, taken: c.taken || '' }; }).sort((a, b) => b.at - a.at) });
+    const c = mdb.chats[body && body.n]; if (!c) return Promise.reject(new Error('That conversation was not found.'));
+    if (act === 'thread_send') { c.lines.push({ r: 'h', t: body.text, at: Date.now(), by: 'You' }); c.taken = 'you'; c.flag = ''; }
+    if (act === 'thread_release') { c.lines.push({ r: 's', t: (c.taken ? 'Handed back to the assistant' : 'Marked as handled') + ' by you', at: Date.now() }); c.taken = null; c.flag = ''; }
+    return Promise.resolve(act === 'thread' ? view(body.n) : { ok: true, thread: view(body.n) });
+  }
+
   /* ---------- rendering ---------- */
   function render() {
-    const keep = document.activeElement && document.activeElement.name === 'message';
+    const ae = document.activeElement, keep = ae && (ae.name === 'message' || ae.name === 'reply') ? { name: ae.name, s: ae.selectionStart, e: ae.selectionEnd } : null;
     $('#app').innerHTML = st.me && st.settings ? viewShell() : viewSignIn();
     const th = $('#thread'); if (th) th.scrollTop = th.scrollHeight;
-    const ta = $('.composer textarea'); if (ta) { grow(ta); if (keep) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+    const ta = $('.composer textarea'); if (ta) { grow(ta); if (keep && keep.name === ta.name) { ta.focus(); if (keep.name === 'reply') ta.setSelectionRange(keep.s, keep.e); else ta.setSelectionRange(ta.value.length, ta.value.length); } }
   }
   const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(132, ta.scrollHeight + 2) + 'px'; };
   function toast(msg, o) { const t = $('#toast'); o = o || {}; t.innerHTML = `<span>${esc(msg)}</span>${o.undo ? '<button data-act="undo">Undo</button>' : ''}`; t.className = 'show' + (o.bad ? ' bad' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, o.bad ? 6000 : 4500); }
@@ -184,8 +222,13 @@
 
   /* ---------- actions ---------- */
   const actions = {
-    tab(el) { st.tab = el.dataset.tab; if (st.tab === 'health') st.status = null; render(); $('#main').scrollTop = 0; },
-    async signout() { try { await call('logout', {}); } catch (_) {} sessionStorage.removeItem('tw_manage'); st.me = null; st.settings = null; st.chat = []; st.err = ''; render(); },
+    openchat(el) { openThread(el.dataset.n); },
+    backchats() { st.thread = null; st.threadSig = ''; st.chats = null; render(); },
+    refreshchats() { st.chats = null; render(); },
+    older() { if (st.thread) openThread(st.thread.n, true); },
+    async release() { const T = st.thread; if (!T || T.loading) return; try { const r = await call('thread_release', { n: T.n }); st.threadSig = ''; setThread(r.thread); toast(T.taken ? 'Handed back to the assistant' : 'Marked as handled'); } catch (e) { toast(e.message, { bad: true }); } },
+    tab(el) { st.tab = el.dataset.tab; if (st.tab === 'health') st.status = null; if (st.tab === 'chats') { st.thread = null; st.threadSig = ''; st.chats = null; } render(); $('#main').scrollTop = 0; },
+    async signout() { try { await call('logout', {}); } catch (_) {} sessionStorage.removeItem('tw_manage'); st.me = null; st.settings = null; st.chat = []; st.chats = null; st.thread = null; st.reply = ''; st.err = ''; render(); },
     suggest(el) { st.draft = el.textContent.replace(/…$/, ''); render(); const ta = $('.composer textarea'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); },
     async confirm(el) { const m = st.chat[+el.dataset.i], yes = el.dataset.yes === '1'; if (!m || m.state !== 'open') return; m.state = yes ? 'done' : 'cancelled'; st.busy = true; render();
       try { const r = await call('confirm', { yes }); if (r.settings) { st.settings = r.settings; st.status = null; try { st.history = (await call('state')).history || []; } catch (_) {} } st.chat.push({ role: 'bot', text: r.reply }); } catch (e) { st.chat.push({ role: 'bot', text: e.message }); }
@@ -207,6 +250,11 @@
     recheck() { st.status = null; render(); },
   };
   const forms = {
+    async reply(f) {
+      const T = st.thread, text = f.reply.value.trim(); if (!T || !text || st.replyBusy) return; st.replyBusy = true; render();
+      try { const r = await call('thread_send', { n: T.n, text }); st.reply = ''; st.threadSig = ''; setThread(r.thread); } catch (e) { toast(e.message, { bad: true }); }
+      st.replyBusy = false; render(); const ta = $('.composer textarea'); if (ta) ta.focus();
+    },
     async login(f) {
       const code = f.code ? f.code.value.replace(/\D/g, '') : '', key = f.key ? f.key.value.trim() : ''; st.err = '';
       if (LIVE && !key && code.length !== 6) { st.err = 'Enter the 6-digit code from WhatsApp.'; return render(); }
@@ -228,10 +276,11 @@
   };
   document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const fn = actions[el.dataset.act]; if (fn) { e.preventDefault(); fn(el); } });
   document.addEventListener('submit', (e) => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); forms[f.dataset.form](f); });
-  document.addEventListener('input', (e) => { if (e.target.name === 'message') { st.draft = e.target.value; grow(e.target); } });
+  document.addEventListener('input', (e) => { if (e.target.name === 'message') { st.draft = e.target.value; grow(e.target); } else if (e.target.name === 'reply') { st.reply = e.target.value; grow(e.target); } });
   document.addEventListener('keydown', (e) => { if (e.target.name === 'message' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } });
 
   /* ---------- start ---------- */
+  setInterval(pollChats, 20000);   // the Chats page refreshes itself while it is open
   (async function boot() {
     const code = (location.hash.match(/^#(\d{6})$/) || [])[1], q = new URLSearchParams(location.search); if (code) history.replaceState(null, '', location.pathname + location.search);
     if (TABS.some((t) => t[0] === q.get('tab'))) st.tab = q.get('tab');   // ?tab=schedule opens on that section
@@ -239,7 +288,7 @@
     try {
       if (LIVE && code) { const r = await call('login', { code }); sessionStorage.setItem('tw_manage', r.token); }
       if (!LIVE && q.get('auto') === '1' && !tok()) sessionStorage.setItem('tw_manage', (await call('login', {})).token);   // preview only: skip the sign-in card
-      if (tok()) { await loadState(); if (!LIVE) seedPreview(); }
+      if (tok()) { await loadState(); if (!LIVE) seedPreview(); if (st.me && st.tab === 'chats' && /^\d{8,15}$/.test(q.get('chat') || '')) openThread(q.get('chat')); }
     } catch (e) { if (!st.err) st.err = e.message; st.me = null; }
     render();
   })();
