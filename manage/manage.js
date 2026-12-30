@@ -1,5 +1,7 @@
 /* Tawasol · Manage — staff dashboard for the assistant. No build step.
-   Live on tawasol.me it talks to <assistantApi>/api/assistant/admin/*; anywhere else (or with ?preview=1) it runs on sample data and changes nothing. */
+   Live on tawasol.me it talks to <assistantApi>/api/assistant/admin/*; anywhere else (or with ?preview=1) it runs on sample data and changes nothing.
+   30 Dec 2026 — the Chats tab is offered only to a sign-in the assistant shows the chats to (me.chats; Dr. Bibi and the admins she has added — not the builder's sign-ins).
+   The rule is the assistant's: it refuses the chats to such a sign-in whatever this page does. Here the tab is simply not drawn. */
 (function () {
   'use strict';
   const C = window.TAWASOL_CONFIG || {}, API = String(C.assistantApi || '').replace(/\/$/, '');
@@ -19,6 +21,7 @@
   const kwTime = (l) => String(l).replace(/^(\d{2}):(\d{2}):\d{2}/, (m, h, mi) => pad((+h + 3) % 24) + ':' + mi);
   const STATE = { open: 'Open for appointments', extra: 'Extra open day', closed: 'Closed', off: 'Not a clinic day', past: 'Past' };
   const st = { me: null, settings: null, history: [], status: null, statusBusy: false, chat: [], chats: null, chatsSig: '', chatsBusy: false, thread: null, threadSig: '', reply: '', replyBusy: false, tab: 'ask', sel: null, month: kwToday().slice(0, 7), draft: '', busy: false, daysDraft: null, callDraft: null, err: '' };
+  const chatsShown = () => !(st.me && st.me.chats === false);   // 30 Dec 2026: said by the assistant with the sign-in. A page from before that day knows no such word and draws the tab, which the assistant then answers with its sentence
   const dayState = (S, d) => { if (d < S.today) return 'past'; if (S.schedule.closed.some((c) => d >= c.from && d <= c.to)) return 'closed'; if (S.schedule.days.includes(dOf(d).getUTCDay())) return 'open'; return S.schedule.extraOpen.includes(d) ? 'extra' : 'off'; };
 
   /* ---------- backend ---------- */
@@ -107,7 +110,7 @@
   function viewShell() {
     const body = ({ ask: viewAsk, chats: viewChats, schedule: viewSchedule, setup: viewSetup, health: viewHealth }[st.tab] || viewAsk)();
     return `<div class="shell"><header class="top"><img src="../img/logo.png" alt="Tawasol"><b>Manage</b><span class="grow"></span><span class="who">${esc(st.me.name)}</span><button class="iconbtn" data-act="signout" aria-label="Sign out" title="Sign out">${ico('log-out')}</button></header>
-      <nav class="tabs" aria-label="Sections">${TABS.map(([id, l, i]) => `<button data-act="tab" data-tab="${id}" ${st.tab === id ? 'aria-current="page"' : ''}>${ico(i)}<span>${l}</span></button>`).join('')}</nav>
+      <nav class="tabs" aria-label="Sections">${TABS.filter(([id]) => id !== 'chats' || chatsShown()).map(([id, l, i]) => `<button data-act="tab" data-tab="${id}" ${st.tab === id ? 'aria-current="page"' : ''}>${ico(i)}<span>${l}</span></button>`).join('')}</nav>
       <main id="main" class="tab-${st.tab}${st.tab === 'chats' && st.thread ? ' tab-ask' : ''}">${LIVE ? '' : '<p class="note preview">Preview with sample data — nothing here changes the real assistant.</p>'}${body}</main></div>`;
   }
   const SUGGEST = ['What will clients be offered this week?', 'Close the clinic from … to …', 'The intake form for next month is …', 'Teach the assistant: …', 'Why did a message not arrive?'];
@@ -212,7 +215,7 @@
   }
   const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(132, ta.scrollHeight + 2) + 'px'; };
   function toast(msg, o) { const t = $('#toast'); o = o || {}; t.innerHTML = `<span>${esc(msg)}</span>${o.undo ? '<button data-act="undo">Undo</button>' : ''}`; t.className = 'show' + (o.bad ? ' bad' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, o.bad ? 6000 : 4500); }
-  async function loadState() { const s = await call('state'); st.me = s.me; st.settings = s.settings; st.history = s.history || []; }
+  async function loadState() { const s = await call('state'); st.me = s.me; st.settings = s.settings; st.history = s.history || []; if (!chatsShown() && st.tab === 'chats') { st.tab = 'ask'; st.thread = null; st.chats = null; } }
   function loadStatus() { if (st.statusBusy) return; st.statusBusy = true; call('status').then((s) => { st.status = s; }).catch((e) => { st.status = { checks: [{ id: 'dash', label: 'Dashboard', state: 'bad', detail: e.message }], offered: {}, events: [] }; }).then(() => { st.statusBusy = false; if (st.me && st.tab === 'health') render(); }); }
   async function change(ops, msg) {
     try { const r = await call('apply', { ops }); st.settings = r.settings; st.daysDraft = null; st.callDraft = null; st.status = null; toast((msg || (r.lines || []).join(' · ') || 'Saved') + ' — live within a minute', { undo: !ops.some((o) => o.op === 'undo') }); try { st.history = (await call('state')).history || []; } catch (_) {} }
@@ -227,7 +230,7 @@
     refreshchats() { st.chats = null; render(); },
     older() { if (st.thread) openThread(st.thread.n, true); },
     async release() { const T = st.thread; if (!T || T.loading) return; try { const r = await call('thread_release', { n: T.n }); st.threadSig = ''; setThread(r.thread); toast(T.taken ? 'Handed back to the assistant' : 'Marked as handled'); } catch (e) { toast(e.message, { bad: true }); } },
-    tab(el) { st.tab = el.dataset.tab; if (st.tab === 'health') st.status = null; if (st.tab === 'chats') { st.thread = null; st.threadSig = ''; st.chats = null; } render(); $('#main').scrollTop = 0; },
+    tab(el) { if (el.dataset.tab === 'chats' && !chatsShown()) return; st.tab = el.dataset.tab; if (st.tab === 'health') st.status = null; if (st.tab === 'chats') { st.thread = null; st.threadSig = ''; st.chats = null; } render(); $('#main').scrollTop = 0; },
     async signout() { try { await call('logout', {}); } catch (_) {} sessionStorage.removeItem('tw_manage'); st.me = null; st.settings = null; st.chat = []; st.chats = null; st.thread = null; st.reply = ''; st.err = ''; render(); },
     suggest(el) { st.draft = el.textContent.replace(/…$/, ''); render(); const ta = $('.composer textarea'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); },
     async confirm(el) { const m = st.chat[+el.dataset.i], yes = el.dataset.yes === '1'; if (!m || m.state !== 'open') return; m.state = yes ? 'done' : 'cancelled'; st.busy = true; render();
